@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "qai-ai-engine"
+version = "0.1.0"
+description = "QAI Fusion — classical AI engine (training, evaluation, inference)"
+requires-python = ">=3.11"
+dependencies = [
+    "scikit-learn>=1.5",
+    "numpy>=2.0",
+    "pandas>=2.2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["ai_engine"]

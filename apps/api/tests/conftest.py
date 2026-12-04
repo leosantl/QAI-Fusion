@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.api.v1.routes import ai as ai_routes
 from app.api.v1.routes.datasets import _get_storage
 from app.core.config import get_settings
 from app.domain import models  # noqa: F401
@@ -20,7 +21,13 @@ from app.main import app
 
 settings = get_settings()
 engine = create_engine(settings.database_url, future=True)
-TestSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
+TestSessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+    future=True,
+    join_transaction_mode="create_savepoint",
+)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -53,6 +60,7 @@ def client(db_session, tmp_path):
 
     app.dependency_overrides[get_db] = _override_get_db
     app.dependency_overrides[_get_storage] = lambda: test_storage
+    app.dependency_overrides[ai_routes._get_storage] = lambda: test_storage
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
