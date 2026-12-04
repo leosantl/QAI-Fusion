@@ -28,3 +28,4 @@ httpx==0.28.1
 # Local engine packages (editable installs; see ADR 0001)
 -e ../../engines/ai-engine
 -e ../../engines/quantum-engine
+-e ../../engines/qml-engine
