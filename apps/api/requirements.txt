@@ -29,3 +29,4 @@ httpx==0.28.1
 -e ../../engines/ai-engine
 -e ../../engines/quantum-engine
 -e ../../engines/qml-engine
+-e ../../engines/optimization-engine
