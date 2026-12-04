@@ -6,28 +6,15 @@ from datetime import datetime, timezone
 import joblib
 import pandas as pd
 from fastapi import HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai_engine.training import TrainingError, predict as ai_predict, train_and_evaluate
 from app.application.services.dataset_service import get_dataset_or_404
-from app.domain.models import Artifact, Experiment, ExperimentRun, Metric, Project
+from app.application.services.experiment_service import get_or_create_experiment
+from app.domain.models import Artifact, ExperimentRun, Metric, Project
 from app.domain.models.enums import BackendType, RunStatus
 from app.infrastructure.storage import ObjectStorage
 from app.schemas.ai import TrainRequest
-
-
-def _get_or_create_experiment(db: Session, project: Project, name: str | None, algorithm_name: str) -> Experiment:
-    experiment_name = name or f"Treinamento — {algorithm_name}"
-    stmt = select(Experiment).where(
-        Experiment.project_id == project.id, Experiment.name == experiment_name
-    )
-    experiment = db.execute(stmt).scalar_one_or_none()
-    if experiment is None:
-        experiment = Experiment(project_id=project.id, name=experiment_name)
-        db.add(experiment)
-        db.flush()
-    return experiment
 
 
 def _latest_version_bytes(storage: ObjectStorage, dataset) -> tuple[bytes, uuid.UUID]:
@@ -50,7 +37,9 @@ def run_training(
     raw_bytes, dataset_version_id = _latest_version_bytes(storage, dataset)
     df = pd.read_csv(io.BytesIO(raw_bytes))
 
-    experiment = _get_or_create_experiment(db, project, payload.experiment_name, payload.algorithm_name)
+    experiment = get_or_create_experiment(
+        db, project, payload.experiment_name or f"Treinamento — {payload.algorithm_name}"
+    )
     run_number = len(experiment.runs) + 1
 
     run = ExperimentRun(

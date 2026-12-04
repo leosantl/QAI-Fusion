@@ -1,9 +1,9 @@
 import time
 from datetime import datetime, timezone
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.application.services.experiment_service import get_or_create_experiment
 from app.domain.models import Experiment, ExperimentRun, Project
 from app.domain.models.enums import BackendType, RunStatus
 from app.schemas.optimization import MaxCutRequest
@@ -11,29 +11,17 @@ from optimization_engine.maxcut import GraphDefinitionError, build_graph, classi
 from optimization_engine.qaoa import QAOALimitError, run_qaoa_maxcut
 
 
-def _get_or_create_experiment(db: Session, project: Project, name: str | None) -> Experiment:
-    experiment_name = name or "Max-Cut: QAOA vs. exato"
-    stmt = select(Experiment).where(
-        Experiment.project_id == project.id, Experiment.name == experiment_name
-    )
-    experiment = db.execute(stmt).scalar_one_or_none()
-    if experiment is None:
-        experiment = Experiment(
-            project_id=project.id,
-            name=experiment_name,
-            code="QAI-EXP-003",
-            scientific_question="QAOA aproxima a solução ótima de Max-Cut em grafos pequenos?",
-            objective="Comparar o corte obtido por QAOA com a solução exata clássica.",
-        )
-        db.add(experiment)
-        db.flush()
-    return experiment
-
-
 def run_maxcut_comparison(
     db: Session, project: Project, payload: MaxCutRequest
 ) -> tuple[Experiment, ExperimentRun, ExperimentRun, float | None]:
-    experiment = _get_or_create_experiment(db, project, payload.experiment_name)
+    experiment = get_or_create_experiment(
+        db,
+        project,
+        payload.experiment_name or "Max-Cut: QAOA vs. exato",
+        code="QAI-EXP-003",
+        scientific_question="QAOA aproxima a solução ótima de Max-Cut em grafos pequenos?",
+        objective="Comparar o corte obtido por QAOA com a solução exata clássica.",
+    )
     base_run_number = len(experiment.runs)
 
     classical_run = ExperimentRun(

@@ -5,18 +5,18 @@
 Objetivo: comprovar a integração real entre IA clássica, circuitos quânticos simulados e
 processamento híbrido.
 
-| Prioridade | Funcionalidade |
-|---|---|
-| P0 | Login, projetos, dashboard, upload e validação de datasets |
-| P0 | Algoritmos clássicos e treinamento |
-| P0 | Circuitos quânticos e simulador local |
-| P0 | VQC ou Quantum Kernel funcional |
-| P0 | Max-Cut com QAOA em pequena escala |
-| P0 | Orquestrador e histórico persistido |
-| P0 | Comparação de resultados e testes ponta a ponta |
-| P1 | Relatórios PDF, CSV e JSON |
-| P2 | Hardware quântico remoto autorizado |
-| P3 | Marketplace de algoritmos e recursos comerciais avançados |
+| Prioridade | Funcionalidade | Status |
+|---|---|---|
+| P0 | Login, projetos, dashboard, upload e validação de datasets | Feito (backend; dashboard web pendente) |
+| P0 | Algoritmos clássicos e treinamento | Feito |
+| P0 | Circuitos quânticos e simulador local | Feito |
+| P0 | VQC ou Quantum Kernel funcional | Feito (Quantum Kernel) |
+| P0 | Max-Cut com QAOA em pequena escala | Feito |
+| P0 | Orquestrador e histórico persistido | Feito |
+| P0 | Comparação de resultados e testes ponta a ponta | Parcial (comparação feita; e2e completo pendente) |
+| P1 | Relatórios PDF, CSV e JSON | Pendente |
+| P2 | Hardware quântico remoto autorizado | Bloqueado (credenciais) |
+| P3 | Marketplace de algoritmos e recursos comerciais avançados | Pendente |
 
 Fluxo de aceitação: usuário autentica → cria projeto → importa dataset → executa algoritmo
 clássico → cria circuito → executa simulação → executa experimento híbrido → compara resultados →

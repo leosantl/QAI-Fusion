@@ -1,38 +1,17 @@
 import io
-import time
 from datetime import datetime, timezone
 
 import pandas as pd
 from fastapi import HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.application.services.dataset_service import get_dataset_or_404
+from app.application.services.experiment_service import get_or_create_experiment
 from app.domain.models import Experiment, ExperimentRun, Project
 from app.domain.models.enums import BackendType, RunStatus
 from app.infrastructure.storage import ObjectStorage
 from app.schemas.qml import CompareKernelsRequest
 from qml_engine.comparison import ComparisonError, compare_classical_and_quantum_kernels
-
-from app.application.services.dataset_service import get_dataset_or_404
-
-
-def _get_or_create_experiment(db: Session, project: Project, name: str | None) -> Experiment:
-    experiment_name = name or "Quantum Kernel Comparison"
-    stmt = select(Experiment).where(
-        Experiment.project_id == project.id, Experiment.name == experiment_name
-    )
-    experiment = db.execute(stmt).scalar_one_or_none()
-    if experiment is None:
-        experiment = Experiment(
-            project_id=project.id,
-            name=experiment_name,
-            code="QAI-EXP-002",
-            scientific_question="Um kernel quântico supera kernels clássicos neste dataset?",
-            objective="Comparar acurácia e custo computacional entre kernels clássicos e quântico.",
-        )
-        db.add(experiment)
-        db.flush()
-    return experiment
 
 
 def run_kernel_comparison(
@@ -45,7 +24,14 @@ def run_kernel_comparison(
     raw_bytes = storage.read_bytes(f"datasets/{dataset.id}/v{latest.version_number}.csv")
     df = pd.read_csv(io.BytesIO(raw_bytes))
 
-    experiment = _get_or_create_experiment(db, project, payload.experiment_name)
+    experiment = get_or_create_experiment(
+        db,
+        project,
+        payload.experiment_name or "Quantum Kernel Comparison",
+        code="QAI-EXP-002",
+        scientific_question="Um kernel quântico supera kernels clássicos neste dataset?",
+        objective="Comparar acurácia e custo computacional entre kernels clássicos e quântico.",
+    )
     base_run_number = len(experiment.runs)
 
     try:

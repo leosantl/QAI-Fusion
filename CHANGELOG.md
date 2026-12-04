@@ -8,3 +8,33 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
 - Estrutura inicial do repositório (apps/, engines/, packages/, docs/, infrastructure/, tests/).
 - Documentação base: README.md, PROJECT_STATUS.md, ROADMAP.md, CHANGELOG.md, .env.example.
+- ADR 0001: monólito modular com workers (sem microsserviços prematuros).
+- Backend FastAPI: app factory, configuração via `pydantic-settings`, `GET /health`, modelos de
+  domínio (Organization, User, Project, Dataset, DatasetVersion, Experiment, ExperimentRun,
+  Metric, Artifact, QuantumCircuit, CircuitExecution, Report, AuditLog) e migration inicial do
+  Alembic (14 tabelas, verificada em PostgreSQL 16 real).
+- Autenticação: `POST /auth/register|login|refresh|logout`, `GET /auth/me` com JWT
+  (access/refresh) e hashing bcrypt — 7 testes.
+- Projects & Datasets API: CRUD de projetos, upload de dataset com validação real de CSV
+  (pandas), checksum, versionamento, abstração de armazenamento de objetos
+  (`LocalObjectStorage`/`MinioObjectStorage`) — 8 testes.
+- AI Engine: 7 algoritmos clássicos reais via scikit-learn (regressão linear/logística, random
+  forest, SVM, k-means, MLP, gradient boosting), treino/avaliação/predição persistidos como
+  `ExperimentRun` + `Artifact` (modelo serializado) — `GET /ai/algorithms`, `POST /ai/train`,
+  `POST /ai/predict`, `GET /ai/models` — 6 testes sobre o dataset Wine real.
+- Quantum Computing Engine: construtor de circuitos (gate set H/X/Y/Z/CX/CZ/RX/RY/RZ/SWAP,
+  templates bell/ghz/superposition/parametrized) e simulação real via Qiskit Aer —
+  `GET /quantum/backends`, `POST /quantum/circuits`, `POST /quantum/circuits/{id}/execute` — 8
+  testes verificando a física (correlação Bell/GHZ, distribuição de superposição).
+  Quantum Machine Learning: kernel quântico via `ZZFeatureMap` + fidelidade exata por
+  `Statevector`, comparado a kernels clássicos (linear e RBF) sobre o mesmo split —
+  `POST /qml/compare-kernels` — 3 testes (QAI-EXP-002).
+- Optimization Engine: QAOA real (circuito parametrizado + otimizador COBYLA) para Max-Cut,
+  sempre comparado a uma solução exata por força bruta — `POST /optimization/maxcut` — 3 testes,
+  incluindo verificação do ótimo conhecido em um ciclo ímpar de 5 nós (QAI-EXP-003).
+- Hybrid Orchestrator: modos `classical`/`quantum`/`hybrid`/`benchmark` que agrupam execuções de
+  motores diferentes sob um único `Experiment` compartilhado (`experiment_service.
+  get_or_create_experiment`, reutilizado pelos módulos AI/QML/Optimization/Hybrid) —
+  `POST /hybrid/run` — 6 testes. O resumo comparativo (`comparison_summary`) lista métricas lado
+  a lado e aponta a maior acurácia observada *nesta amostra*, com nota explícita de que isso não
+  implica vantagem geral de nenhum backend (QAI-EXP-004).

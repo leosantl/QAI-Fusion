@@ -12,6 +12,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.api.v1.routes import ai as ai_routes
+from app.api.v1.routes import hybrid as hybrid_routes
 from app.api.v1.routes import qml as qml_routes
 from app.api.v1.routes.datasets import _get_storage
 from app.core.config import get_settings
@@ -63,6 +64,7 @@ def client(db_session, tmp_path):
     app.dependency_overrides[_get_storage] = lambda: test_storage
     app.dependency_overrides[ai_routes._get_storage] = lambda: test_storage
     app.dependency_overrides[qml_routes._get_storage] = lambda: test_storage
+    app.dependency_overrides[hybrid_routes._get_storage] = lambda: test_storage
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
