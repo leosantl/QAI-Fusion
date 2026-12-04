@@ -22,7 +22,7 @@ Veja o estado real de implementação em [`PROJECT_STATUS.md`](./PROJECT_STATUS.
 
 | Camada | Tecnologias |
 |---|---|
-| Frontend | Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query |
+| Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS, TanStack Query |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | IA clássica | scikit-learn |
 | Computação quântica | Qiskit, Qiskit Aer |
@@ -58,12 +58,25 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-O frontend (`apps/web`) ainda não foi implementado — ver `PROJECT_STATUS.md`.
+### Frontend
+
+Em outro terminal, com a API já rodando (por qualquer uma das opções acima):
+
+```bash
+cd apps/web
+cp .env.example .env.local   # aponta para http://localhost:8000/api/v1 por padrão
+npm install
+npm run dev
+```
+
+O frontend fica disponível em `http://localhost:3000` (registro de conta → dashboard →
+projeto → upload de dataset → AI Lab → Quantum Lab).
 
 ## Testes
 
 ```bash
-cd apps/api && pytest
+cd apps/api && pytest        # backend: 43 testes (requer PostgreSQL local — ver docker compose up -d postgres)
+cd apps/web && npm run lint && npm run build   # frontend: lint + type-check + build
 ```
 
 ## Estrutura do repositório
@@ -71,7 +84,7 @@ cd apps/api && pytest
 ```
 qai-fusion/
 ├── apps/
-│   ├── web/        # Next.js
+│   ├── web/         # Next.js (login, dashboard, projetos, AI Lab, Quantum Lab)
 │   └── api/         # FastAPI
 ├── engines/
 │   ├── ai-engine/

@@ -55,6 +55,16 @@ def upload_dataset(
     return version
 
 
+def list_datasets_for_project(db: Session, project: Project) -> list[Dataset]:
+    stmt = (
+        select(Dataset)
+        .where(Dataset.project_id == project.id)
+        .options(selectinload(Dataset.versions))
+        .order_by(Dataset.created_at.desc())
+    )
+    return list(db.execute(stmt).scalars().all())
+
+
 def get_dataset_or_404(db: Session, organization_id: uuid.UUID, dataset_id: uuid.UUID) -> Dataset:
     stmt = (
         select(Dataset)

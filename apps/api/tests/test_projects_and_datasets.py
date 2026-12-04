@@ -122,6 +122,34 @@ def test_get_dataset_and_revalidate(client):
     assert validate_response.json()["is_valid"] is True
 
 
+def test_list_datasets_for_project(client):
+    headers = _register_and_auth(client, email="dataset-list@qaifusion-dev.com")
+    project_id = _create_project(client, headers).json()["id"]
+
+    files = {"file": ("wine.csv", io.BytesIO(_valid_csv()), "text/csv")}
+    data = {"project_id": project_id, "name": "Wine dataset"}
+    client.post("/api/v1/datasets/upload", data=data, files=files, headers=headers)
+
+    files2 = {"file": ("other.csv", io.BytesIO(_valid_csv()), "text/csv")}
+    data2 = {"project_id": project_id, "name": "Other dataset"}
+    client.post("/api/v1/datasets/upload", data=data2, files=files2, headers=headers)
+
+    r = client.get(f"/api/v1/datasets?project_id={project_id}", headers=headers)
+    assert r.status_code == 200
+    names = {d["name"] for d in r.json()}
+    assert names == {"Wine dataset", "Other dataset"}
+    assert all(len(d["versions"]) == 1 for d in r.json())
+
+
+def test_list_datasets_scoped_to_organization(client):
+    headers_a = _register_and_auth(client, email="dataset-list-a@qaifusion-dev.com")
+    headers_b = _register_and_auth(client, email="dataset-list-b@qaifusion-dev.com")
+    project_id = _create_project(client, headers_a).json()["id"]
+
+    r = client.get(f"/api/v1/datasets?project_id={project_id}", headers=headers_b)
+    assert r.status_code == 404
+
+
 def test_upload_new_version_of_existing_dataset(client):
     headers = _register_and_auth(client, email="dataset-version@qaifusion-dev.com")
     project_id = _create_project(client, headers).json()["id"]

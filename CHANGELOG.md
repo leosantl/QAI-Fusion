@@ -45,3 +45,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
   real dentro do container e treino de um modelo, tudo através dos containers. Usa a imagem
   `elestio/minio` (espelho do MinIO upstream) porque `minio/minio` não é mais distribuída
   gratuitamente no Docker Hub — verificado contra `MinioObjectStorage` antes de adotá-la.
+- `GET /datasets?project_id=` para listar os datasets de um projeto (faltava para o frontend
+  conseguir mostrar/selecionar datasets existentes) — 2 testes novos.
+- Frontend Next.js (`apps/web`, App Router + TypeScript + Tailwind CSS + TanStack Query): login,
+  registro, dashboard de projetos, visão geral do projeto (upload e listagem de datasets), AI Lab
+  (seleção de dataset/algoritmo, treino, histórico de execuções) e Quantum Lab (templates de
+  circuito, execução no simulador, histograma de contagens). 100% ligado à API real, sem dados
+  mockados. Fluxo completo verificado com um navegador real via Playwright antes de ser declarado
+  pronto: registro → projeto → upload de dataset → treino de modelo → execução de circuito
+  quântico, com screenshots confirmando resultados reais (inclusive a correlação Bell 00/11
+  ~50/50).

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.v1.deps import get_current_user, get_db
 from app.application.services.dataset_service import (
     get_dataset_or_404,
+    list_datasets_for_project,
     revalidate_latest_version,
     upload_dataset,
 )
@@ -56,6 +57,16 @@ async def upload(
         existing_dataset_id=dataset_id,
     )
     return version
+
+
+@router.get("", response_model=list[DatasetResponse])
+def list_all(
+    project_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[DatasetResponse]:
+    project = get_project_or_404(db, current_user.organization_id, project_id)
+    return list_datasets_for_project(db, project)
 
 
 @router.get("/{dataset_id}", response_model=DatasetResponse)
