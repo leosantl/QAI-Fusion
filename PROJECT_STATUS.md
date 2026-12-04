@@ -28,8 +28,8 @@ implementado) · `BLOQUEADO` (depende de acesso/credencial/decisão externa).
 | Optimization Engine (QAOA Max-Cut) | TESTADO | QAOA real (COBYLA) comparado a solução exata por força bruta — 3 testes |
 | Hybrid Orchestrator | TESTADO | 4 modos (classical/quantum/hybrid/benchmark), experimento compartilhado, comparação factual sem declarar vencedor — 6 testes |
 | Benchmarks e relatórios (exportação PDF/CSV/JSON) | PENDENTE | |
-| Frontend (login, dashboard, projetos, AI Lab, Quantum Lab) | TESTADO | Next.js (App Router) + TanStack Query, 100% ligado à API real (sem dados mockados). Fluxo completo verificado com Playwright em um navegador real: registro → criar projeto → upload de dataset → treinar modelo → construir e executar circuito quântico — screenshots confirmam resultados reais (acurácia do modelo, distribuição Bell 00/11 ~50/50). |
-| Testes automatizados | PARCIAL | 43 testes de backend (pytest) + lint/build/e2e manual do frontend; falta suíte e2e automatizada (Playwright) versionada no repositório |
+| Frontend (login, dashboard, projetos, AI Lab, Quantum Lab, Hybrid Lab) | TESTADO | Next.js (App Router) + TanStack Query, 100% ligado à API real (sem dados mockados). Fluxo completo verificado com Playwright em um navegador real, agora como suíte automatizada versionada (ver linha de Testes abaixo). |
+| Testes automatizados | TESTADO | 43 testes de backend (pytest) + lint/build do frontend + suíte e2e Playwright versionada em `tests/e2e/` cobrindo o fluxo de aceitação completo (login → projeto → dataset → treino clássico → circuito quântico → experimento híbrido → comparação → histórico), exceto exportação de relatório (ainda não implementada) |
 
 ## Simplificações conscientes (documentadas, não escondidas)
 
@@ -65,10 +65,16 @@ implementado) · `BLOQUEADO` (depende de acesso/credencial/decisão externa).
   binário MinIO upstream, verificado aqui (versão `RELEASE.2025-09-07T16-13-09Z`) com leitura e
   escrita reais através de `MinioObjectStorage` antes de ser adotado — documentado no próprio
   `docker-compose.yml`.
-- **Frontend sem testes e2e automatizados no repositório:** o fluxo completo foi verificado
-  manualmente com um script Playwright (navegador real, API real, Postgres real) antes de declarar
-  o módulo TESTADO, mas esse script não foi versionado ainda como suíte de testes do projeto — isso
-  é o que falta para a tarefa "Testes end-to-end" do roadmap.
+- **Suíte e2e cobre o fluxo de aceitação, não exportação de relatório:** `tests/e2e/` automatiza
+  login → projeto → dataset → treino clássico → circuito quântico → experimento híbrido →
+  comparação → histórico, contra a API e o Postgres reais (não contra mocks), mas não inclui
+  exportação de relatório porque essa funcionalidade ainda não existe (ver "Próximos passos").
+- **Correção de hidratação no `AuthProvider`:** o estado inicial de `isLoading` não pode depender
+  de `localStorage` (indisponível durante SSR) sem causar um mismatch de hidratação a cada
+  navegação de página completa para uma rota autenticada — corrigido fazendo `isLoading` começar
+  sempre `true` e resolvendo o token apenas dentro de um `useEffect` (cliente). Esse bug só ficou
+  visível ao automatizar o fluxo e2e com `page.goto` (navegação completa), que o teste manual
+  anterior não exercitava da mesma forma.
 - **Quantum Lab sem histórico persistido na UI:** a API não expõe `GET /quantum/circuits` (lista
   por projeto), só criação e busca por id — então o Quantum Lab mostra o resultado da última
   execução na sessão do navegador, não um histórico entre recarregamentos. Treino de IA já tem
@@ -82,10 +88,9 @@ distinção e indica `available: false` para hardware real, mas nenhuma chamada 
 
 ## Próximos passos imediatos
 
-1. Versionar uma suíte de testes end-to-end (Playwright) cobrindo o fluxo de aceitação completo
-   do prompt mestre — o fluxo já foi verificado manualmente, falta automatizá-lo no repositório.
-2. Geração de relatórios (PDF/CSV/JSON) do histórico de experimentos.
-3. `GET /quantum/circuits?project_id=` para o Quantum Lab mostrar histórico persistido, como o AI
+1. Geração de relatórios (PDF/CSV/JSON) do histórico de experimentos — e então estender
+   `tests/e2e/` para cobrir esse passo final do fluxo de aceitação.
+2. `GET /quantum/circuits?project_id=` para o Quantum Lab mostrar histórico persistido, como o AI
    Lab já faz.
-4. Fila assíncrona real (Celery + Redis) para treino/execução, com os serviços `worker` e `redis`
+3. Fila assíncrona real (Celery + Redis) para treino/execução, com os serviços `worker` e `redis`
    adicionados ao `docker-compose.yml` nesse momento.

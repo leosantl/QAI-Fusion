@@ -300,7 +300,9 @@ export function runHybridExperiment(payload: {
   target_column?: string;
   feature_columns?: string[];
   max_samples?: number;
+  feature_map_reps?: number;
   random_seed?: number;
+  experiment_name?: string;
 }) {
   return request<HybridRunResponse>("/hybrid/run", { method: "POST", body: payload });
 }

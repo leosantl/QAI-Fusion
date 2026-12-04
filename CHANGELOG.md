@@ -55,3 +55,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
   pronto: registro → projeto → upload de dataset → treino de modelo → execução de circuito
   quântico, com screenshots confirmando resultados reais (inclusive a correlação Bell 00/11
   ~50/50).
+- Hybrid Lab (frontend): página que chama `POST /hybrid/run` para os 4 modos do Hybrid
+  Orchestrator, mostra as execuções lado a lado e o `comparison_summary` (incluindo a nota de que
+  não implica vantagem geral de nenhum backend) — completa a cobertura de UI dos módulos já
+  testados no backend.
+- Suíte de testes end-to-end (`tests/e2e/`, Playwright) versionada no repositório, automatizando o
+  fluxo de aceitação completo do prompt mestre: registro → login → criar projeto → importar
+  dataset → treinar algoritmo clássico → construir e executar circuito quântico → executar
+  experimento híbrido → comparar resultados → consultar histórico. Roda contra a API e o
+  PostgreSQL reais (sem mocks), com usuário/organização únicos por execução. Não cobre exportação
+  de relatório, que ainda não existe como funcionalidade (ver PROJECT_STATUS.md).
+- Correção de um bug real de hidratação no `AuthProvider` (`apps/web/src/lib/auth-context.tsx`),
+  descoberto ao automatizar o fluxo e2e: o estado `isLoading` dependia de `localStorage` (sem
+  acesso durante SSR), causando um mismatch de hidratação em toda navegação completa de página
+  para uma rota autenticada. Corrigido fazendo `isLoading` iniciar sempre `true` e resolvendo o
+  token apenas dentro de um `useEffect`.

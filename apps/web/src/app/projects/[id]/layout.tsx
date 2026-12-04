@@ -20,6 +20,7 @@ export default function ProjectLayout({
     { href: `/projects/${id}`, label: "Visão geral" },
     { href: `/projects/${id}/ai`, label: "AI Lab" },
     { href: `/projects/${id}/quantum`, label: "Quantum Lab" },
+    { href: `/projects/${id}/hybrid`, label: "Hybrid Lab" },
   ];
 
   return (

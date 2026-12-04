@@ -35,17 +35,27 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [initialToken] = useState(() => getStoredToken());
+  // Starts deterministic (no localStorage read) so the first client render
+  // matches the server-rendered HTML exactly; the token is only read once
+  // mounted, inside the effect below, which always runs client-side only.
   const [user, setUser] = useState<UserResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(() => initialToken !== null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!initialToken) return;
-    fetchMe(initialToken)
+    const token = getStoredToken();
+    if (!token) {
+      // Intentional: isLoading must start `true` (SSR has no localStorage,
+      // so it can't be computed in the initial render without a hydration
+      // mismatch) and can only be resolved to `false` here, client-side.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsLoading(false);
+      return;
+    }
+    fetchMe(token)
       .then(setUser)
       .catch(() => setStoredToken(null))
       .finally(() => setIsLoading(false));
-  }, [initialToken]);
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const tokens = await apiLogin({ email, password });

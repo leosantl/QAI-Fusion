@@ -51,6 +51,7 @@ function ProjectsDashboard() {
 
       <form onSubmit={handleCreate} className="flex gap-2">
         <input
+          id="project_name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Nome do novo projeto"

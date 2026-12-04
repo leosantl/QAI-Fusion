@@ -77,6 +77,7 @@ projeto → upload de dataset → AI Lab → Quantum Lab).
 ```bash
 cd apps/api && pytest        # backend: 43 testes (requer PostgreSQL local — ver docker compose up -d postgres)
 cd apps/web && npm run lint && npm run build   # frontend: lint + type-check + build
+cd tests/e2e && npm install && npx playwright test   # e2e: fluxo de aceitação completo (ver tests/e2e/README.md)
 ```
 
 ## Estrutura do repositório
@@ -84,7 +85,7 @@ cd apps/web && npm run lint && npm run build   # frontend: lint + type-check + b
 ```
 qai-fusion/
 ├── apps/
-│   ├── web/         # Next.js (login, dashboard, projetos, AI Lab, Quantum Lab)
+│   ├── web/         # Next.js (login, dashboard, projetos, AI Lab, Quantum Lab, Hybrid Lab)
 │   └── api/         # FastAPI
 ├── engines/
 │   ├── ai-engine/
@@ -98,7 +99,8 @@ qai-fusion/
 ├── datasets/         # amostras e manifests
 ├── docs/             # documentação técnica e científica
 ├── infrastructure/   # docker, nginx, scripts
-└── tests/            # integração, e2e, científicos
+└── tests/
+    └── e2e/          # Playwright — fluxo de aceitação completo (ver tests/e2e/README.md)
 ```
 
 ## Status e honestidade científica
