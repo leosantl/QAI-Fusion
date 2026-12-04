@@ -11,9 +11,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.api.v1.routes.datasets import _get_storage
 from app.core.config import get_settings
 from app.domain import models  # noqa: F401
 from app.infrastructure.database import Base, get_db
+from app.infrastructure.storage import LocalObjectStorage
 from app.main import app
 
 settings = get_settings()
@@ -43,11 +45,14 @@ def db_session():
 
 
 @pytest.fixture()
-def client(db_session):
+def client(db_session, tmp_path):
     def _override_get_db():
         yield db_session
 
+    test_storage = LocalObjectStorage(str(tmp_path / "storage"))
+
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[_get_storage] = lambda: test_storage
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
