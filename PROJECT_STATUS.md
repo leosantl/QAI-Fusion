@@ -12,7 +12,7 @@ implementado) · `BLOQUEADO` (depende de acesso/credencial/decisão externa).
 |---|---|---|
 | Estrutura de repositório | IMPLEMENTADO | apps/, engines/, packages/, docs/, infrastructure/, tests/ |
 | Documentação base (README, ARCHITECTURE, ROADMAP, CHANGELOG) | IMPLEMENTADO | este conjunto de arquivos |
-| Docker Compose (postgres, redis, minio, api, worker, web) | PENDENTE | |
+| Docker Compose (postgres, minio, api) | TESTADO | `docker compose up --build` verificado de ponta a ponta: migration automática, registro/login, upload para MinIO real e treino de modelo, todos dentro dos containers. `worker`/`redis`/`web` ainda pendentes (ver Simplificações). |
 | Backend FastAPI (app factory, config, health check) | TESTADO | `GET /health` verificado |
 | Banco de dados (modelos + migration inicial) | TESTADO | 14 tabelas migradas em PostgreSQL 16 local real |
 | Autenticação (registro/login/refresh/me) | TESTADO | 7 testes automatizados (bcrypt + JWT) |
@@ -56,6 +56,15 @@ implementado) · `BLOQUEADO` (depende de acesso/credencial/decisão externa).
   métricas lado a lado e aponta qual execução teve a maior acurácia *nesta amostra e
   configuração*, com uma nota explícita de que isso não implica superioridade geral de nenhum
   backend — alinhado à regra do prompt mestre de nunca afirmar vantagem quântica sem evidência.
+- **Docker Compose sem `worker`/`redis`:** nenhum container seria real — não há código de fila
+  (Celery) consumindo-os ainda (ver primeiro item desta lista), então adicioná-los ao
+  `docker-compose.yml` seria infraestrutura decorativa. Eles entram junto da implementação real da
+  fila assíncrona.
+- **Imagem MinIO via `elestio/minio`, não `minio/minio`:** o Docker Hub parou de distribuir
+  `minio/minio` gratuitamente (exige login desde 2024). `elestio/minio` é um espelho do mesmo
+  binário MinIO upstream, verificado aqui (versão `RELEASE.2025-09-07T16-13-09Z`) com leitura e
+  escrita reais através de `MinioObjectStorage` antes de ser adotado — documentado no próprio
+  `docker-compose.yml`.
 
 ## Hardware quântico real
 
@@ -65,7 +74,8 @@ distinção e indica `available: false` para hardware real, mas nenhuma chamada 
 
 ## Próximos passos imediatos
 
-1. Docker Compose (api, worker, web, postgres, redis, minio) com healthchecks.
-2. Frontend Next.js consumindo a API real (login, dashboard, AI lab, Quantum lab).
-3. Geração de relatórios (PDF/CSV/JSON) do histórico de experimentos.
-4. Suíte de testes end-to-end cobrindo o fluxo de aceitação completo do prompt mestre.
+1. Frontend Next.js consumindo a API real (login, dashboard, AI lab, Quantum lab).
+2. Geração de relatórios (PDF/CSV/JSON) do histórico de experimentos.
+3. Suíte de testes end-to-end cobrindo o fluxo de aceitação completo do prompt mestre.
+4. Fila assíncrona real (Celery + Redis) para treino/execução, com os serviços `worker` e `redis`
+   adicionados ao `docker-compose.yml` nesse momento.

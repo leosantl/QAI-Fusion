@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-qai_fusion}
+      POSTGRES_USER: ${POSTGRES_USER:-qai_fusion}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qai_fusion} -d ${POSTGRES_DB:-qai_fusion}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # NOTE: the official `minio/minio` image is no longer pullable from Docker
+  # Hub without a paid login (MinIO restricted free distribution there in
+  # 2024). We use `elestio/minio`, a third-party mirror of the same unmodified
+  # upstream MinIO server binary (verified here against RELEASE.2025-09-07),
+  # so `docker compose up` keeps working without requiring a Docker Hub login.
+  minio:
+    image: elestio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-qai_fusion}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-change-me-minio}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qai_fusion}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-qai_fusion}
+      STORAGE_BACKEND: minio
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-qai_fusion}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-change-me-minio}
+      MINIO_BUCKET: ${MINIO_BUCKET:-qai-fusion-artifacts}
+      MINIO_SECURE: "false"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-to-a-long-random-value}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  minio_data:
+
+# Not included yet (see PROJECT_STATUS.md "Simplificações conscientes"):
+# - A `worker` service: there is no Celery task queue wired into the code
+#   yet, so a worker container would have nothing real to run. All engine
+#   execution (`/ai/train`, `/quantum/circuits/{id}/execute`,
+#   `/qml/compare-kernels`, `/optimization/maxcut`, `/hybrid/run`) is
+#   synchronous within the API request today.
+# - A `redis` service: nothing in the codebase consumes it yet (no cache, no
+#   broker). It will be added together with the worker once there is an
+#   actual queued task to run on it.
+# - A `web` service: the Next.js frontend (apps/web) has not been built yet.

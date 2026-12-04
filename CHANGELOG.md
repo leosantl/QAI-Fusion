@@ -38,3 +38,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
   `POST /hybrid/run` — 6 testes. O resumo comparativo (`comparison_summary`) lista métricas lado
   a lado e aponta a maior acurácia observada *nesta amostra*, com nota explícita de que isso não
   implica vantagem geral de nenhum backend (QAI-EXP-004).
+- Docker Compose (`docker-compose.yml`) com `postgres`, `minio` e `api`, cada um com healthcheck;
+  `apps/api/Dockerfile` (editable installs dos 4 engines) + `docker-entrypoint.sh` (roda `alembic
+  upgrade head` antes de iniciar o uvicorn). Verificado de ponta a ponta com `docker compose up
+  --build`: migration automática, registro, criação de projeto, upload de dataset para o MinIO
+  real dentro do container e treino de um modelo, tudo através dos containers. Usa a imagem
+  `elestio/minio` (espelho do MinIO upstream) porque `minio/minio` não é mais distribuída
+  gratuitamente no Docker Hub — verificado contra `MinioObjectStorage` antes de adotá-la.

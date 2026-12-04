@@ -26,18 +26,31 @@ Veja o estado real de implementação em [`PROJECT_STATUS.md`](./PROJECT_STATUS.
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | IA clássica | scikit-learn |
 | Computação quântica | Qiskit, Qiskit Aer |
-| Infraestrutura | PostgreSQL, Redis, Celery, Docker Compose, MinIO |
+| Infraestrutura | PostgreSQL, MinIO, Docker Compose (Redis/Celery ainda não wireados — ver `PROJECT_STATUS.md`) |
 
 ## Pré-requisitos
 
 - Docker e Docker Compose
-- Para desenvolvimento local sem containers: Python 3.11+ e Node.js 20+
+- Para desenvolvimento local sem containers: Python 3.12 e Node.js 20+
 
-## Instalação e execução (desenvolvimento)
+## Instalação e execução
+
+### Opção 1 — stack completa via Docker Compose
+
+```bash
+cp .env.example .env   # opcional: ajusta credenciais; os defaults já funcionam
+docker compose up --build
+```
+
+Isso sobe PostgreSQL, MinIO e a API (com `alembic upgrade head` executado automaticamente no
+início do container, via `apps/api/docker-entrypoint.sh`). A API fica disponível em
+`http://localhost:8000/api/v1` (docs interativas em `/docs`).
+
+### Opção 2 — API local sem Docker (banco e storage via Docker)
 
 ```bash
 cp .env.example .env
-docker compose up -d postgres redis minio
+docker compose up -d postgres minio
 cd apps/api
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -45,16 +58,7 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Em outro terminal, para o frontend:
-
-```bash
-cd apps/web
-npm install
-npm run dev
-```
-
-A API fica disponível em `http://localhost:8000/api/v1` (docs interativas em `/docs`), e o
-frontend em `http://localhost:3000`.
+O frontend (`apps/web`) ainda não foi implementado — ver `PROJECT_STATUS.md`.
 
 ## Testes
 
@@ -73,8 +77,10 @@ qai-fusion/
 │   ├── ai-engine/
 │   ├── quantum-engine/
 │   ├── qml-engine/
-│   ├── optimization-engine/
-│   └── hybrid-engine/
+│   └── optimization-engine/
+│       # orquestração híbrida (Hybrid Orchestrator) vive em
+│       # apps/api/app/application/services/hybrid_service.py,
+│       # combinando estes 4 engines — não é um engine separado
 ├── packages/        # schemas e config compartilhados
 ├── datasets/         # amostras e manifests
 ├── docs/             # documentação técnica e científica
